@@ -1,0 +1,51 @@
+
+
+services:
+  web:
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+    container_name: web
+    command: ["/usr/local/bin/entrypoint.sh"]
+    env_file:
+      - .env
+    volumes:
+      - ./web/app:/app
+    depends_on:
+      - db
+    networks:
+      default:
+        aliases:
+          - django
+    expose:
+      - "8000"
+
+  db:
+    image: postgres:15
+    container_name: db
+    restart: unless-stopped
+    env_file:
+      - .env
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: nginx
+    depends_on:
+      - web
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    networks:
+      - default
+
+volumes:
+  pgdata:
+
+networks:
+  default:
+    name: django_net
